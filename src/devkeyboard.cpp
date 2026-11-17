@@ -13,74 +13,154 @@ DevKeyboard::DevKeyboard(fcitx::Instance* instance) {}
 
 void DevKeyboard::keyEvent(const fcitx::InputMethodEntry& entry, fcitx::KeyEvent& keyEvent)
 {
+
+    
     if (keyEvent.isRelease())
     {
         return;
     }
+    
+    auto *ic = keyEvent.inputContext();
+    fcitx::Key key = keyEvent.key();
+    fcitx::KeySym sym = key.sym();
+    if (sym >= FcitxKey_F1 && sym <= FcitxKey_F9) {
+        string selText = ic->surroundingText().selectedText();
+        if  (!isComposing) {
+            string text = operateText(selText, keyToOperationMap(sym));
+            ic->deleteSurroundingText(-selText.length(), selText.length());
+            ic->commitString(text);
+            return keyEvent.filterAndAccept();
+        } else {
+            if (!composeBuffer.empty()) {
+                ic->commitString(operateText(composeBuffer, keyToOperationMap(sym)));
+            }
 
-    if (keyEvent.key().check(FcitxKey_F1))
-    {
-        auto *ic = keyEvent.inputContext();
-        string text = toUppercase(ic->surroundingText().selectedText());
-        ic->deleteSurroundingText(-text.length(), text.length());
-        ic->commitString(text);
+            resetPanel(ic);
+            return keyEvent.filterAndAccept();
+        }
+    }
+
+    if (key.check(fcitx::Key("Control+Shift+space"))) {
+        if ((isComposing = !isComposing)) {
+            composeBuffer.clear();
+            resetPanel(ic, false);
+        } else {
+            if (!composeBuffer.empty()) {
+                ic->commitString(operateText(composeBuffer, TextOperation::NOOP));
+            }
+
+            resetPanel(ic);
+        }
         return keyEvent.filterAndAccept();
-    } else if (keyEvent.key().check(FcitxKey_F2))
-    {
-        auto *ic = keyEvent.inputContext();
-        string text = toLowercase(ic->surroundingText().selectedText());
-        ic->deleteSurroundingText(-text.length(), text.length());
-        ic->commitString(text);
+    }
+        
+    if (!isComposing) {
+        return;
+    }
+    
+    if (key.check(fcitx::Key("ESCAPE"))) {
+        resetPanel(ic);
         return keyEvent.filterAndAccept();
-    } else if (keyEvent.key().check(FcitxKey_F3))
-    {
-        auto *ic = keyEvent.inputContext();
-        string text = toSnakeCase(ic->surroundingText().selectedText());
-        ic->deleteSurroundingText(-text.length(), text.length());
-        ic->commitString(text);
+    }
+
+    if (key.check(fcitx::Key("BACKSPACE"))) {
+        if (composeCursor > 0) {
+            composeBuffer.erase(--composeCursor, 1);
+        }
+
+        updatePanel(ic);
         return keyEvent.filterAndAccept();
-    } else if (keyEvent.key().check(FcitxKey_F4))
-    {
-        auto *ic = keyEvent.inputContext();
-        string text = toTitleSnakeCase(ic->surroundingText().selectedText());
-        ic->deleteSurroundingText(-text.length(), text.length());
-        ic->commitString(text);
+    }
+
+    if (keyEvent.check(fcitx::Key("DELETE"))) {
+        if (composeCursor < composeBuffer.size()) {
+            composeBuffer.erase(composeCursor, 1);
+        }
+
+        updatePanel(ic);
         return keyEvent.filterAndAccept();
-    } else if (keyEvent.key().check(FcitxKey_F5))
-    {
-        auto *ic = keyEvent.inputContext();
-        string text = toCamelCase(ic->surroundingText().selectedText());
-        ic->deleteSurroundingText(-text.length(), text.length());
-        ic->commitString(text);
+    }
+
+    if (keyEvent.check(fcitx::Key("LEFT"))) {
+        if (composeCursor > 0) {
+            --composeCursor;
+        }
+
+        updatePanel(ic);
         return keyEvent.filterAndAccept();
-    } else if (keyEvent.key().check(FcitxKey_F6))
-    {
-        auto *ic = keyEvent.inputContext();
-        string text = toTitleCase(ic->surroundingText().selectedText());
-        ic->deleteSurroundingText(-text.length(), text.length());
-        ic->commitString(text);
+    }
+
+    if (keyEvent.check(fcitx::Key("RIGHT"))) {
+        if (composeCursor < composeBuffer.size()) {
+            ++composeCursor;
+        }
+
+        updatePanel(ic);
         return keyEvent.filterAndAccept();
-    } else if (keyEvent.key().check(FcitxKey_F7))
-    {
-        auto *ic = keyEvent.inputContext();
-        string text = toSha256(ic->surroundingText().selectedText());
-        ic->deleteSurroundingText(-text.length(), text.length());
-        ic->commitString(text);
+    }
+    
+    if (key.check(fcitx::Key("ENTER"))) {
+        if (!composeBuffer.empty()) {
+            ic->commitString(operateText(composeBuffer, TextOperation::NOOP));
+        }
+
+        resetPanel(ic);
         return keyEvent.filterAndAccept();
-    } else if (keyEvent.key().check(FcitxKey_F8))
-    {
-        auto *ic = keyEvent.inputContext();
-        string text = toBase64(ic->surroundingText().selectedText());
-        ic->deleteSurroundingText(-text.length(), text.length());
-        ic->commitString(text);
+    }
+
+    if (key.isSimple() &&
+           key.sym() >= 0x20 &&
+           key.sym() != 0x7F) {
+        char c = static_cast<char>(sym);
+        composeBuffer.insert(composeCursor++, 1, c);
+        updatePanel(ic);
         return keyEvent.filterAndAccept();
-    } else if (keyEvent.key().check(FcitxKey_F9))
-    {
-        auto *ic = keyEvent.inputContext();
-        string text = fromBase64(ic->surroundingText().selectedText());
-        ic->deleteSurroundingText(-text.length(), text.length());
-        ic->commitString(text);
-        return keyEvent.filterAndAccept();
+    }
+}
+
+void DevKeyboard::resetPanel(fcitx::InputContext *ic, bool withFlag)
+{
+    composeBuffer.clear();
+    if (withFlag)
+        isComposing = false;
+    ic->inputPanel().reset();
+    composeCursor = 0;
+    ic->updateUserInterface(fcitx::UserInterfaceComponent::InputPanel);
+}
+
+void DevKeyboard::updatePanel(fcitx::InputContext *ic)
+{
+    fcitx::Text preedit;
+    preedit.append(composeBuffer, fcitx::TextFormatFlag::Underline);
+    preedit.setCursor(composeCursor);
+    ic->inputPanel().setPreedit(preedit);
+    ic->updatePreedit(true);
+    ic->updateUserInterface(fcitx::UserInterfaceComponent::InputPanel);
+}
+
+DevKeyboard::TextOperation DevKeyboard::keyToOperationMap(const fcitx::KeySym &sym)
+{
+    switch (sym) {
+        case FcitxKey_F1:
+            return DevKeyboard::TextOperation::UPPER_CASE;
+        case FcitxKey_F2:
+            return DevKeyboard::TextOperation::LOWER_CASE;
+        case FcitxKey_F3:
+            return DevKeyboard::TextOperation::SNAKE_CASE;
+        case FcitxKey_F4:
+            return DevKeyboard::TextOperation::TITLE_SNAKE_CASE;
+        case FcitxKey_F5:
+            return DevKeyboard::TextOperation::CAMEL_CASE;
+        case FcitxKey_F6:
+            return DevKeyboard::TextOperation::TITLE_CASE;
+        case FcitxKey_F7:
+            return DevKeyboard::TextOperation::SHA256;
+        case FcitxKey_F8:
+            return DevKeyboard::TextOperation::TBASE64;
+        case FcitxKey_F9:
+            return DevKeyboard::TextOperation::FBASE64;
+        default:
+            return DevKeyboard::TextOperation::LOWER_CASE;
     }
 }
 

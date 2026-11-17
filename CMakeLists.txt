@@ -5,6 +5,8 @@ project(devkeyboard LANGUAGES CXX)
 find_package(Fcitx5Core REQUIRED)
 find_package(OpenSSL REQUIRED)
 
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
 add_library(devkeyboard SHARED
     src/devkeyboard.cpp
 )
