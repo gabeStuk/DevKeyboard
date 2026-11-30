@@ -345,7 +345,7 @@ string DevKeyboard::toSha256(const string &str) {
 
 
     std::stringstream ss;
-    for (int i = 0; i < EVP_MAX_MD_SIZE; ++i) {
+    for (int i = 0; i < len; ++i) {
         ss << std::hex << std::setw(2) << std::setfill('0') << static_cast<int>(digest[i]);
     }
 
