@@ -67,7 +67,7 @@ scripts/build.sh
 
 ##### Install Input Method
 ```sh
-scripts/install.sh
+sudo scripts/install.sh
 ```
 
 ## Usage
@@ -80,7 +80,7 @@ Additionally, by pressing the configured preedit hotkey (default `Ctrl`+`Shift`+
 
 ## Configuration
 To access fcitx5 input method configuration, go to System Settings > Input Method on KDE or run `fcitx5-configtool` for a GUI on other systems.
-The config file for DevKeyboard is located at ~/.config/fcitx5/conf/dk.conf by default
+The config file for DevKeyboard is located at `~/.config/fcitx5/conf/dk.conf` by default
 
 ### Options
 ```toml
