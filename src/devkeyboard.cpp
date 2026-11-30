@@ -10,7 +10,21 @@
 
 using std::string;
 
-DevKeyboard::DevKeyboard(fcitx::Instance* instance) {}
+DevKeyboard::DevKeyboard(fcitx::Instance* instance)
+{
+    reloadConfig();
+}
+
+void DevKeyboard::reloadConfig()
+{
+    fcitx::readAsIni(dk_config, cfgFile);
+}
+
+void DevKeyboard::setConfig(const fcitx::RawConfig &config)
+{
+    dk_config.load(config, true);
+    fcitx::safeSaveAsIni(dk_config, cfgFile);
+}
 
 void DevKeyboard::keyEvent(const fcitx::InputMethodEntry& entry, fcitx::KeyEvent& keyEvent)
 {
@@ -23,17 +37,17 @@ void DevKeyboard::keyEvent(const fcitx::InputMethodEntry& entry, fcitx::KeyEvent
     
     auto *ic = keyEvent.inputContext();
     fcitx::Key key = keyEvent.key();
-    fcitx::KeySym sym = key.sym();
-    if (sym >= FcitxKey_F1 && sym <= FcitxKey_F9) {
+    DevKeyboard::TextOperation op;
+    if ((op = keyToOperationMap(key)) != DevKeyboard::TextOperation::NOOP) {
         string selText = ic->surroundingText().selectedText();
         if  (!isComposing) {
-            string text = operateText(selText, keyToOperationMap(sym));
+            string text = operateText(selText, op);
             ic->deleteSurroundingText(-selText.length(), selText.length());
             ic->commitString(text);
             return keyEvent.filterAndAccept();
         } else {
             if (!composeBuffer.empty()) {
-                ic->commitString(operateText(composeBuffer, keyToOperationMap(sym)));
+                ic->commitString(operateText(composeBuffer, op));
             }
 
             resetPanel(ic);
@@ -41,7 +55,7 @@ void DevKeyboard::keyEvent(const fcitx::InputMethodEntry& entry, fcitx::KeyEvent
         }
     }
 
-    if (key.check(fcitx::Key("Control+Shift+space"))) {
+    if (key.checkKeyList(*dk_config.beginCompose)) {
         if ((isComposing = !isComposing)) {
             composeBuffer.clear();
             resetPanel(ic, false);
@@ -112,7 +126,7 @@ void DevKeyboard::keyEvent(const fcitx::InputMethodEntry& entry, fcitx::KeyEvent
     if (key.isSimple() &&
            key.sym() >= 0x20 &&
            key.sym() != 0x7F) {
-        char c = static_cast<char>(sym);
+        char c = static_cast<char>(key.sym());
         composeBuffer.insert(composeCursor++, 1, c);
         updatePanel(ic);
         return keyEvent.filterAndAccept();
@@ -139,30 +153,28 @@ void DevKeyboard::updatePanel(fcitx::InputContext *ic)
     ic->updateUserInterface(fcitx::UserInterfaceComponent::InputPanel);
 }
 
-DevKeyboard::TextOperation DevKeyboard::keyToOperationMap(const fcitx::KeySym &sym)
+DevKeyboard::TextOperation DevKeyboard::keyToOperationMap(const fcitx::Key &key)
 {
-    switch (sym) {
-        case FcitxKey_F1:
-            return DevKeyboard::TextOperation::UPPER_CASE;
-        case FcitxKey_F2:
-            return DevKeyboard::TextOperation::LOWER_CASE;
-        case FcitxKey_F3:
-            return DevKeyboard::TextOperation::SNAKE_CASE;
-        case FcitxKey_F4:
-            return DevKeyboard::TextOperation::TITLE_SNAKE_CASE;
-        case FcitxKey_F5:
-            return DevKeyboard::TextOperation::CAMEL_CASE;
-        case FcitxKey_F6:
-            return DevKeyboard::TextOperation::TITLE_CASE;
-        case FcitxKey_F7:
-            return DevKeyboard::TextOperation::SHA256;
-        case FcitxKey_F8:
-            return DevKeyboard::TextOperation::TBASE64;
-        case FcitxKey_F9:
-            return DevKeyboard::TextOperation::FBASE64;
-        default:
-            return DevKeyboard::TextOperation::LOWER_CASE;
+    if (key.checkKeyList(*dk_config.upperCaseHK)) {
+        return DevKeyboard::TextOperation::UPPER_CASE;
+    } if (key.checkKeyList(*dk_config.lowerCaseHK)) {
+        return DevKeyboard::TextOperation::LOWER_CASE;
+    } if (key.checkKeyList(*dk_config.snakeCaseHK)) {
+        return DevKeyboard::TextOperation::SNAKE_CASE;
+    } if (key.checkKeyList(*dk_config.upperSnakeCaseHK)) {
+        return DevKeyboard::TextOperation::UPPER_SNAKE_CASE;
+    } if (key.checkKeyList(*dk_config.camelCaseHK)) {
+        return DevKeyboard::TextOperation::CAMEL_CASE;
+    } if (key.checkKeyList(*dk_config.titleCaseHK)) {
+        return DevKeyboard::TextOperation::TITLE_CASE;
+    } if (key.checkKeyList(*dk_config.shaCaseHK)) {
+        return DevKeyboard::TextOperation::SHA256;
+    } if (key.checkKeyList(*dk_config.toB64CaseHK)) {
+        return DevKeyboard::TextOperation::TBASE64;
+    } if (key.checkKeyList(*dk_config.fromB64CaseHK)) {
+        return DevKeyboard::TextOperation::FBASE64;
     }
+    return DevKeyboard::TextOperation::NOOP;
 }
 
 string DevKeyboard::toUppercase(const string &str) {
