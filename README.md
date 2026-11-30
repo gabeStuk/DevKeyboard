@@ -75,7 +75,7 @@ sudo scripts/install.sh
 After switching to the DevKeyboard input method (DK), highlight a span of text and press one of the configured hotkeys to convert that string to a specific case (see configuration section below for list of keys and their transformations)
 (ie. code is so cool -> <mark>code is so cool</mark> -> (\*press f5\*) -> codeIsSoCool)
 
-Additionally, by pressing the configured preedit hotkey (default `Ctrl`+`Shift`+`Space`), you can type out text in a preedit window and then press one of the hotkeys to insert that text in that specific case (or `Enter` to insert it as-is). This uses the same system as romanization for character-based languages (ie. 'ni hao' inserted as 你好)
+Additionally, by pressing the configured preedit hotkey (default `Ctrl`+`Shift`+`Space`), you can type out text in a preedit window and then press one of the hotkeys to insert that text in that specific case (or `Enter` to insert it as-is). This uses the same system as romanization for character-based languages (ie. 'ni hao' inserted as 你好). This feature is useful for places where fcitx struggles with selection, such as in a terminal.
 
 
 ## Configuration
@@ -83,7 +83,7 @@ To access fcitx5 input method configuration, go to System Settings > Input Metho
 The config file for DevKeyboard is located at `~/.config/fcitx5/conf/dk.conf` by default
 
 ### Options
-```toml
+```ini
 [BeginCompose] # ('Begin a preedit composition' in the GUI) -- Opens the preedit window to type text and insert it in a specific case
 0=Control+Shift+space # default value
 
