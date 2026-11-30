@@ -223,7 +223,8 @@ string DevKeyboard::toSnakeCase(const string &str) {
         unsigned char c = str[i];
         if (std::isspace(c) && (
             (i > 0 && std::isalnum(static_cast<unsigned char>(str[i - 1])))
-            || result.back() == '_')) {
+            || result.back() == '_') &&
+            (i < str.length() - 1 && std::isalnum(static_cast<unsigned char>(str[i + 1])))) {
             result += '_';
         } else if (std::isupper(c)) {
             if (i > 0 && 
@@ -247,7 +248,8 @@ string DevKeyboard::toTitleSnakeCase(const string &str) {
         unsigned char c = str[i];
         if (std::isspace(c) && (
             (i > 0 && std::isalnum(static_cast<unsigned char>(str[i - 1])))
-            || result.back() == '_')) {
+            || result.back() == '_') &&
+            (i < str.length() - 1 && std::isalnum(static_cast<unsigned char>(str[i + 1])))) {
             result += '_';
         } else if (std::isupper(c)) {
             if (i > 0 && 
@@ -274,13 +276,23 @@ string DevKeyboard::toCamelCase(const string &str) {
                 result += c;
                 continue;
             }
-            if (i < str.size() - 1 && !(std::isspace(static_cast<unsigned char>(str[i + 1])) || str[i + 1] == '_')) {// skip multiple whitespace characters ie. a__b -> aB
-                wordHasStarted = true;
-                result += std::toupper(static_cast<unsigned char>(str[++i]));
-            } else if (i >= str.size() - 1)
+            if (i < str.size() - 1 && !(std::isspace(static_cast<unsigned char>(str[i + 1])) || str[i + 1] == '_') && 
+                (i == 0 || std::isalnum(static_cast<unsigned char>(str[i - 1])))) {
+                size_t iLast = i;
+                while (std::isspace(static_cast<unsigned char>(str[++i])) || str[i] == '_') ++i; // skip to next real character
+                if (!std::isalnum(static_cast<unsigned char>(str[i]))) {
+                    for (size_t j = iLast; j < i; j++) {
+                        result += str[j]; // add back the spaces if the next char is punctuation, etc.
+                    }
+                } else {
+                    wordHasStarted = true;
+                }
+                result += std::toupper(static_cast<unsigned char>(str[i]));
+            } else
                 result += c; // preserve trailing whitespace
         } else {
-            wordHasStarted = true;
+            if (std::isalnum(static_cast<unsigned char>(str[i])))
+                wordHasStarted = true;
             result += dk_config.camelOverrideCap.value() ? static_cast<char>(std::tolower(c)) : c;
         }
     }
@@ -297,10 +309,19 @@ string DevKeyboard::toTitleCase(const string &str) {
                 result += c;
                 continue;
             }
-            if (i < str.size() - 1 && !(std::isspace(static_cast<unsigned char>(str[i + 1])) || str[i + 1] == '_')) {// skip multiple whitespace characters ie. a__b -> aB
-                result += std::toupper(static_cast<unsigned char>(str[++i]));
-                wordHasStarted = true;
-            } else if (i >= str.size() - 1)
+            if (i < str.size() - 1 && !(std::isspace(static_cast<unsigned char>(str[i + 1])) || str[i + 1] == '_') &&
+                (i == 0 || std::isalnum(static_cast<unsigned char>(str[i - 1])))) {
+                size_t iLast = i;
+                while (std::isspace(static_cast<unsigned char>(str[++i])) || str[i] == '_') ++i; // skip to next real character
+                if (!std::isalnum(static_cast<unsigned char>(str[i]))) {
+                    for (size_t j = iLast; j < i; j++) {
+                        result += str[j]; // add back the spaces if the next char is punctuation, etc.
+                    }
+                } else {
+                    wordHasStarted = true;
+                }
+                result += std::toupper(static_cast<unsigned char>(str[i]));
+            } else
                 result += c; // preserve trailing whitespace
         } else {
             if (wordHasStarted) {
@@ -308,7 +329,8 @@ string DevKeyboard::toTitleCase(const string &str) {
             } else {
                 result += std::toupper(c); // force first character cap for title case
             }
-            wordHasStarted = true;
+            if (std::isalnum(static_cast<unsigned char>(str[i])))
+                wordHasStarted = true;
         }
     }
     return result;
