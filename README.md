@@ -84,6 +84,9 @@ The config file for DevKeyboard is located at `~/.config/fcitx5/conf/dk.conf` by
 
 ### Options
 ```ini
+Override present capitalization in camel/title case # -- for example, 'frontDoor frame' -> [false: 'frontDoorFrame'], [true: 'frontdoorFrame' (frontDoor is read as one word)]
+CamelOverrideCap=False
+
 [BeginCompose] # ('Begin a preedit composition' in the GUI) -- Opens the preedit window to type text and insert it in a specific case
 0=Control+Shift+space # default value
 

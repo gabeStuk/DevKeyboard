@@ -42,7 +42,6 @@ void DevKeyboard::keyEvent(const fcitx::InputMethodEntry& entry, fcitx::KeyEvent
         string selText = ic->surroundingText().selectedText();
         if  (!isComposing) {
             string text = operateText(selText, op);
-            ic->deleteSurroundingText(-selText.length(), selText.length());
             ic->commitString(text);
             return keyEvent.filterAndAccept();
         } else {
@@ -222,7 +221,9 @@ string DevKeyboard::toSnakeCase(const string &str) {
     string result;
     for (size_t i = 0; i < str.size(); ++i) {
         unsigned char c = str[i];
-        if (std::isspace(c)) {
+        if (std::isspace(c) && (
+            (i > 0 && std::isalnum(static_cast<unsigned char>(str[i - 1])))
+            || result.back() == '_')) {
             result += '_';
         } else if (std::isupper(c)) {
             if (i > 0 && 
@@ -244,7 +245,9 @@ string DevKeyboard::toTitleSnakeCase(const string &str) {
     string result;
     for (size_t i = 0; i < str.size(); ++i) {
         unsigned char c = str[i];
-        if (std::isspace(c)) {
+        if (std::isspace(c) && (
+            (i > 0 && std::isalnum(static_cast<unsigned char>(str[i - 1])))
+            || result.back() == '_')) {
             result += '_';
         } else if (std::isupper(c)) {
             if (i > 0 && 
@@ -278,7 +281,7 @@ string DevKeyboard::toCamelCase(const string &str) {
                 result += c; // preserve trailing whitespace
         } else {
             wordHasStarted = true;
-            result += std::tolower(c);
+            result += dk_config.camelOverrideCap.value() ? static_cast<char>(std::tolower(c)) : c;
         }
     }
     return result;
@@ -300,7 +303,11 @@ string DevKeyboard::toTitleCase(const string &str) {
             } else if (i >= str.size() - 1)
                 result += c; // preserve trailing whitespace
         } else {
-            result += wordHasStarted ? std::tolower(c) : std::toupper(c); // force first character cap for title case
+            if (wordHasStarted) {
+                result += dk_config.camelOverrideCap.value() ? static_cast<char>(std::tolower(c)) : c;
+            } else {
+                result += std::toupper(c); // force first character cap for title case
+            }
             wordHasStarted = true;
         }
     }

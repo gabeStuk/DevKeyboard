@@ -18,6 +18,7 @@
 
 FCITX_CONFIGURATION(
     DKConfig,
+    fcitx::Option<bool> camelOverrideCap {this, "CamelOverrideCap", _("Override present capitalization in camel/title case"), false};
     fcitx::KeyListOption beginCompose {this, "BeginCompose", _("Begin a preedit composition"), {fcitx::Key("Control+Shift+space")}, fcitx::KeyListConstrain()};
     fcitx::KeyListOption upperCaseHK {this, "UpperKey", _("To UPPER CASE Conversion Key"), {fcitx::Key("F1")}, fcitx::KeyListConstrain({fcitx::KeyConstrainFlag::AllowModifierLess})};
     fcitx::KeyListOption lowerCaseHK {this, "LowerKey", _("To lower case Conversion Key"), {fcitx::Key("F2")}, fcitx::KeyListConstrain({fcitx::KeyConstrainFlag::AllowModifierLess})};
@@ -56,7 +57,7 @@ public:
     const fcitx::Configuration *getConfig() const override { return &dk_config; }
     void setConfig(const fcitx::RawConfig &config) override;
 
-    static std::string operateText(std::string &str, TextOperation op) {
+    std::string operateText(std::string &str, TextOperation op) {
         switch (op) {
             case TextOperation::NOOP:
                 return std::string(str);
@@ -92,15 +93,15 @@ private:
     void resetPanel(fcitx::InputContext *ic, bool withFlag = true);
     TextOperation keyToOperationMap(const fcitx::Key &key);
 
-    static std::string toUppercase(const std::string &str);
-    static std::string toLowercase(const std::string &str);
-    static std::string toSnakeCase(const std::string &str);
-    static std::string toTitleSnakeCase(const std::string &str);
-    static std::string toCamelCase(const std::string &str);
-    static std::string toTitleCase(const std::string &str);
-    static std::string toSha256(const std::string &str);
-    static std::string toBase64(const std::string &str);
-    static std::string fromBase64(const std::string &str);
+    std::string toUppercase(const std::string &str);
+    std::string toLowercase(const std::string &str);
+    std::string toSnakeCase(const std::string &str);
+    std::string toTitleSnakeCase(const std::string &str);
+    std::string toCamelCase(const std::string &str);
+    std::string toTitleCase(const std::string &str);
+    std::string toSha256(const std::string &str);
+    std::string toBase64(const std::string &str);
+    std::string fromBase64(const std::string &str);
 
     bool isComposing = false;
     std::string composeBuffer{};
