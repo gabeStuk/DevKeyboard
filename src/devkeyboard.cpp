@@ -6,6 +6,7 @@
 #include <openssl/bio.h>
 #include <openssl/evp.h>
 #include <openssl/buffer.h>
+#include <regex>
 
 using std::string;
 
@@ -46,7 +47,7 @@ void DevKeyboard::keyEvent(const fcitx::InputMethodEntry& entry, fcitx::KeyEvent
             resetPanel(ic, false);
         } else {
             if (!composeBuffer.empty()) {
-                ic->commitString(operateText(composeBuffer, TextOperation::NOOP));
+                ic->commitString(operateText(composeBuffer, TextOperation::NOOP)); 
             }
 
             resetPanel(ic);
@@ -250,13 +251,22 @@ string DevKeyboard::toTitleSnakeCase(const string &str) {
 
 string DevKeyboard::toCamelCase(const string &str) {
     string result;
+    bool wordHasStarted = false;
     for (size_t i = 0; i < str.size(); ++i) {
         unsigned char c = str[i];
-        if (std::isspace(static_cast<unsigned char>(str[i])) || str[i] == '_') {
-            if (i < str.size())
-                result += static_cast<char>(std::toupper(static_cast<unsigned char>(str[++i])));
+        if (std::isspace(static_cast<unsigned char>(c)) || str[i] == '_') {
+            if (!wordHasStarted) {
+                result += c;
+                continue;
+            }
+            if (i < str.size() - 1 && !(std::isspace(static_cast<unsigned char>(str[i + 1])) || str[i + 1] == '_')) {// skip multiple whitespace characters ie. a__b -> aB
+                wordHasStarted = true;
+                result += std::toupper(static_cast<unsigned char>(str[++i]));
+            } else if (i >= str.size() - 1)
+                result += c; // preserve trailing whitespace
         } else {
-            result += static_cast<char>(std::tolower(c));
+            wordHasStarted = true;
+            result += std::tolower(c);
         }
     }
     return result;
@@ -264,18 +274,22 @@ string DevKeyboard::toCamelCase(const string &str) {
 
 string DevKeyboard::toTitleCase(const string &str) {
     string result;
-    size_t start = 0;
-    while (start < str.size() && std::isspace(static_cast<unsigned char>(str[start]))) ++start;
-    for (size_t i = start; i < str.size(); ++i) {
+    bool wordHasStarted = false;
+    for (size_t i = 0; i < str.size(); ++i) {
         unsigned char c = str[i];
-        if (i == start)
-        {
-            result += static_cast<char>(std::toupper(c));
-        } else if (std::isspace(static_cast<unsigned char>(str[i])) || str[i] == '_') {
-            if (i < str.size())
-                result += static_cast<char>(std::toupper(static_cast<unsigned char>(str[++i])));
+        if (std::isspace(static_cast<unsigned char>(c)) || str[i] == '_') {
+            if (!wordHasStarted) {
+                result += c;
+                continue;
+            }
+            if (i < str.size() - 1 && !(std::isspace(static_cast<unsigned char>(str[i + 1])) || str[i + 1] == '_')) {// skip multiple whitespace characters ie. a__b -> aB
+                result += std::toupper(static_cast<unsigned char>(str[++i]));
+                wordHasStarted = true;
+            } else if (i >= str.size() - 1)
+                result += c; // preserve trailing whitespace
         } else {
-            result += static_cast<char>(std::tolower(c));
+            result += wordHasStarted ? std::tolower(c) : std::toupper(c); // force first character cap for title case
+            wordHasStarted = true;
         }
     }
     return result;
@@ -312,6 +326,10 @@ string DevKeyboard::toBase64(const string &str) {
 }
 
 string DevKeyboard::fromBase64(const string &str) {
+    std::regex pattern("^([A-Za-z0-9+/]{4})*([A-Za-z0-9+/]{3}=|[A-Za-z0-9+/]{2}==)?$");
+    if (!std::regex_match(str, pattern)) {
+        return std::string(str);
+    }
     BIO *b64 = BIO_new(BIO_f_base64());
     BIO *mem = BIO_new_mem_buf(str.data(), static_cast<int>(str.size()));
     BIO_set_flags(b64, BIO_FLAGS_BASE64_NO_NL);

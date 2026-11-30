@@ -37,7 +37,7 @@ public:
     static std::string operateText(std::string &str, TextOperation op) {
         switch (op) {
             case TextOperation::NOOP:
-                return str;
+                return std::string(str);
             case TextOperation::UPPER_CASE:
                 return toUppercase(str);
             case TextOperation::LOWER_CASE:
@@ -57,7 +57,7 @@ public:
             case TextOperation::FBASE64:
                 return fromBase64(str);
             default:
-                return str;
+                return std::string(str);
         }
     }
 
