@@ -3,13 +3,16 @@
 Fcitx5 addon (c++) to define hotkeys for various developer-related text transformations.
 
 ## MVP Functionality
-- Sha256
-- Base64
-- Cases (camelCase, TitleCase, snake_case, CAPITAL_SNAKE_CASE)
+
+- [x] Sha256
+- [x] Base64
+- [x] Cases (camelCase, TitleCase, snake_case, CAPITAL_SNAKE_CASE)
 
 ## Future Functionality
-- Numeric base conversion
-- Configurable hotkeys
+
+- [x] Use a pre-edit window to type a message and then insert it in a specific case or in b64/sha
+- [x] Configurable hotkeys
+- [ ] Numeric base conversion
 
 ## Tech Stack
 - C++ (built with CMake)
@@ -18,25 +21,13 @@ Fcitx5 addon (c++) to define hotkeys for various developer-related text transfor
 
 ## Installation
 
-
-### Configure Build
-In the project root directory
-```sh
-scripts/config-build.sh
-```
-### Building
-
-> **__NOTE:__**
->
-> To use the [prebuilt version](./release/), skip this step and run the installation directly
-
-#### Dependencies
+### Dependencies
 - [CMake](https://cmake.org/)
 - [OpenSSL](https://www.openssl.org/)
 - [Ninja](https://ninja-build.org/)
 - [Fcitx5](https://fcitx-im.org/wiki/Fcitx_5)
 
-###### Example Installation
+##### Example Installation
 - Ubuntu
 ```sh
 sudo apt install -y cmake build-essential ninja-build # cmake + ninja
@@ -62,6 +53,16 @@ After all dependencies are resolved, run
 scripts/build.sh
 ```
 
+### Configure Build
+In the project root directory
+```sh
+scripts/config-build.sh
+```
+### Building
+
+> **__NOTE:__**
+>
+> To use the [prebuilt version](./release/), skip this step and run the installation directly
 
 ### Installation
 
