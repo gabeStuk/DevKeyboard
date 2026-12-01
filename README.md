@@ -1,6 +1,12 @@
 # Dev Keyboard
 
-Fcitx5 addon (c++) to define hotkeys for various developer-related text transformations.
+Fcitx5 input method (c++) to define hotkeys for various developer-related text transformations.
+
+## Demo
+
+[Video Walkthrough](https://youtu.be/mb8m5pDA0pQ)
+
+[Extended Demo](https://youtu.be/0ZdQvWe6EIM)
 
 ## MVP Functionality
 
